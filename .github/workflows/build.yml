@@ -13,26 +13,29 @@ jobs:
           - name: youtube-to-smarttube
             label: "YouTube Bridge"
             bridge_pkg: "com.google.android.youtube.tv"
-            alias_activity: "com.google.android.apps.youtube.tv.activity.MainActivity"
-            target_pkg: "org.smarttube.stable" # SmartTube Beta ke liye: com.liskovsoft.smarttubetv.beta
+            act_pkg: "com.google.android.apps.youtube.tv.activity"
+            act_class: "MainActivity"
+            target_pkg: "org.smarttube.stable"
 
           - name: netflix-to-hotstar
             label: "Netflix Bridge"
             bridge_pkg: "com.netflix.mediaclient"
-            alias_activity: ".ui.launch.UIWebViewActivity"
+            act_pkg: "com.netflix.mediaclient.ui.launch"
+            act_class: "UIWebViewActivity"
             target_pkg: "in.startv.hotstar"
 
           - name: prime-to-moviebox
             label: "Prime Bridge"
             bridge_pkg: "com.amazon.amazonvideo.livingroom"
-            alias_activity: "com.amazon.ignition.IgniteActivity"
-            target_pkg: "com.community.mbox.tv" # Apne installed MovieBox ka exact package name dalein
+            act_pkg: "com.amazon.ignition"
+            act_class: "IgniteActivity"
+            target_pkg: "com.community.mbox.tv"
 
     steps:
       - name: Generate Source Files
         run: |
-          PKG_PATH=$(echo "${{ matrix.bridge_pkg }}" | tr '.' '/')
-          mkdir -p "src/$PKG_PATH"
+          ACT_PATH=$(echo "${{ matrix.act_pkg }}" | tr '.' '/')
+          mkdir -p "src/$ACT_PATH"
 
           cat <<EOF > AndroidManifest.xml
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -43,7 +46,7 @@ jobs:
               <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
               <application android:label="${{ matrix.label }}">
                   <activity
-                      android:name=".MainActivity"
+                      android:name="${{ matrix.act_pkg }}.${{ matrix.act_class }}"
                       android:exported="true"
                       android:theme="@android:style/Theme.NoDisplay">
                       <intent-filter>
@@ -56,14 +59,14 @@ jobs:
           </manifest>
           EOF
 
-          cat <<EOF > "src/$PKG_PATH/MainActivity.java"
-          package ${{ matrix.bridge_pkg }};
+          cat <<EOF > "src/$ACT_PATH/${{ matrix.act_class }}.java"
+          package ${{ matrix.act_pkg }};
 
           import android.app.Activity;
           import android.content.Intent;
           import android.os.Bundle;
 
-          public class MainActivity extends Activity {
+          public class ${{ matrix.act_class }} extends Activity {
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
@@ -85,14 +88,14 @@ jobs:
         run: |
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
           PLATFORM=$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -n 1)
-          PKG_PATH=$(echo "${{ matrix.bridge_pkg }}" | tr '.' '/')
+          ACT_PATH=$(echo "${{ matrix.act_pkg }}" | tr '.' '/')
 
           $BUILD_TOOLS/aapt2 link -o unsigned.apk -I "$PLATFORM/android.jar" --manifest AndroidManifest.xml
 
           mkdir -p classes
-          javac -source 8 -target 8 -classpath "$PLATFORM/android.jar" -d classes "src/$PKG_PATH/MainActivity.java"
+          javac -source 8 -target 8 -classpath "$PLATFORM/android.jar" -d classes "src/$ACT_PATH/${{ matrix.act_class }}.java"
 
-          $BUILD_TOOLS/d8 --lib "$PLATFORM/android.jar" --output . "classes/$PKG_PATH/MainActivity.class"
+          $BUILD_TOOLS/d8 --lib "$PLATFORM/android.jar" --output . "classes/$ACT_PATH/${{ matrix.act_class }}.class"
           zip -j unsigned.apk classes.dex
 
           $BUILD_TOOLS/zipalign -f 4 unsigned.apk aligned.apk
