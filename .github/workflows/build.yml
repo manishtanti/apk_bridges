@@ -13,16 +13,19 @@ jobs:
           - name: youtube-to-smarttube
             label: "YouTube Bridge"
             bridge_pkg: "com.google.android.youtube.tv"
+            alias_activity: "com.google.android.apps.youtube.tv.activity.MainActivity"
             target_pkg: "org.smarttube.stable" # SmartTube Beta ke liye: com.liskovsoft.smarttubetv.beta
 
           - name: netflix-to-hotstar
             label: "Netflix Bridge"
             bridge_pkg: "com.netflix.mediaclient"
+            alias_activity: ".ui.launch.UIWebViewActivity"
             target_pkg: "in.startv.hotstar"
 
           - name: prime-to-moviebox
             label: "Prime Bridge"
             bridge_pkg: "com.amazon.amazonvideo.livingroom"
+            alias_activity: "com.amazon.ignition.IgniteActivity"
             target_pkg: "com.community.mbox.tv" # Apne installed MovieBox ka exact package name dalein
 
     steps:
